@@ -27,6 +27,6 @@ public class CirksLeaderboardScreen : MonoBehaviour
         if (footerLabel != null)
             footerLabel.text = scores.Count == 0
                 ? "NO SCORES YET  •  FINISH A MATCH TO GET ON THE BOARD"
-                : "YOUR BEST SCORE COUNTS  •  SAVED ON THIS DEVICE";
+                : "LAST 10 RESULTS  •  SAVED ON THIS DEVICE";
     }
 }

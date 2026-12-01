@@ -47,6 +47,7 @@ public class CirksCharacterSelection : MonoBehaviour
     public const string SelectedCharacterNameKey = "Cirks_CharacterName";
 
     private int selectedIndex;
+    private int seat;
     private float idleTimer;
     private Vector2 basePosition;
     private Vector3 baseScale;
@@ -184,7 +185,20 @@ public class CirksCharacterSelection : MonoBehaviour
             return;
         }
 
-        // Preserve the existing GameScene LOAD DATA integration.
+        int count = Mathf.Clamp(PlayerPrefs.GetInt(CirksPlayerCount.SaveKey, 2), 2, 6);
+        PlayerPrefs.SetString("Cirks_SeatName" + seat, playerName);
+        PlayerPrefs.SetInt("Cirks_SeatHero" + seat, selectedIndex);
+        if (++seat < count)
+        {
+            playerNameInput.SetTextWithoutNotify("");
+            selectedIndex = (selectedIndex + 1) % characters.Length;
+            ShowCharacter();
+            ShowStatus("Player " + (seat + 1) + " / " + count + " - choose a hero and enter a name");
+            playerNameInput.ActivateInputField();
+            return;
+        }
+        playerName = PlayerPrefs.GetString("Cirks_SeatName0");
+        selectedIndex = PlayerPrefs.GetInt("Cirks_SeatHero0");
         PlayerPrefs.SetString(PlayerNameKey, playerName);
         PlayerPrefs.SetInt(SelectedCharacterKey, selectedIndex);
         PlayerPrefs.SetString(SelectedCharacterNameKey, characters[selectedIndex].displayName);

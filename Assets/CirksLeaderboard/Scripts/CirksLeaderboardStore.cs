@@ -51,25 +51,7 @@ public static class CirksLeaderboardStore
         }
 
         SaveData save = Read();
-        Entry existing = save.entries.Find(x =>
-            string.Equals(x.playerName, playerName, StringComparison.OrdinalIgnoreCase));
-
-        if (existing == null)
-        {
-            save.entries.Add(new Entry
-            {
-                playerName = playerName,
-                score = finalScore,
-                playedAtUtcTicks = DateTime.UtcNow.Ticks
-            });
-        }
-        else if (finalScore > existing.score)
-        {
-            existing.score = finalScore;
-            existing.playedAtUtcTicks = DateTime.UtcNow.Ticks;
-            existing.playerName = playerName;
-        }
-
+        save.entries.Add(new Entry { playerName = playerName, score = finalScore, playedAtUtcTicks = DateTime.UtcNow.Ticks });
         Sort(save.entries);
         if (save.entries.Count > MaxEntries)
             save.entries.RemoveRange(MaxEntries, save.entries.Count - MaxEntries);
@@ -108,8 +90,7 @@ public static class CirksLeaderboardStore
     {
         entries.Sort((a, b) =>
         {
-            int comparison = b.score.CompareTo(a.score);
-            return comparison != 0 ? comparison : a.playedAtUtcTicks.CompareTo(b.playedAtUtcTicks);
+            return b.playedAtUtcTicks.CompareTo(a.playedAtUtcTicks);
         });
     }
 }
