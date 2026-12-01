@@ -7,26 +7,18 @@ public class CirksLeaderboardScreen : MonoBehaviour
     public CirksLeaderboardRow[] rows;
     public TMP_Text footerLabel;
 
-    private void OnEnable()
+    readonly CirksShowUI view = new CirksShowUI();
+    List<CirksLeaderboardStore.Entry> records;
+    void OnEnable() => Refresh();
+    public void Refresh() => records = CirksLeaderboardStore.GetTopScores();
+    void Start()
     {
-        Refresh();
+        foreach(var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            if(canvas.gameObject.scene==gameObject.scene)canvas.enabled=false;
     }
-
-    public void Refresh()
+    void OnGUI()
     {
-        List<CirksLeaderboardStore.Entry> scores = CirksLeaderboardStore.GetTopScores();
-        if (rows != null)
-        {
-            for (int i = 0; i < rows.Length; i++)
-            {
-                if (rows[i] != null)
-                    rows[i].Display(i + 1, i < scores.Count ? scores[i] : null);
-            }
-        }
-
-        if (footerLabel != null)
-            footerLabel.text = scores.Count == 0
-                ? "NO SCORES YET  •  FINISH A MATCH TO GET ON THE BOARD"
-                : "LAST 10 RESULTS  •  SAVED ON THIS DEVICE";
+        CirksShowUI.Begin();
+        if(view.Results(records,true)) UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
     }
 }

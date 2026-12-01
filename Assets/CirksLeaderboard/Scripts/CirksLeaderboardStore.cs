@@ -16,7 +16,8 @@ public static class CirksLeaderboardStore
     public class Entry
     {
         public string playerName;
-        public int score;
+        public int score, heroId, playSeconds;
+        public bool hasDetails;
         public long playedAtUtcTicks;
     }
 
@@ -41,7 +42,7 @@ public static class CirksLeaderboardStore
         SubmitScore(selectedName, finalScore);
     }
 
-    public static void SubmitScore(string playerName, int finalScore)
+    public static void SubmitScore(string playerName, int finalScore, int heroId = -1, int playSeconds = 0)
     {
         playerName = SanitizeName(playerName);
         if (finalScore < 0)
@@ -51,7 +52,7 @@ public static class CirksLeaderboardStore
         }
 
         SaveData save = Read();
-        save.entries.Add(new Entry { playerName = playerName, score = finalScore, playedAtUtcTicks = DateTime.UtcNow.Ticks });
+        save.entries.Add(new Entry { playerName = playerName, score = finalScore, heroId = heroId, playSeconds = Mathf.Max(0,playSeconds), hasDetails = heroId>=0 && heroId<7, playedAtUtcTicks = DateTime.UtcNow.Ticks });
         Sort(save.entries);
         if (save.entries.Count > MaxEntries)
             save.entries.RemoveRange(MaxEntries, save.entries.Count - MaxEntries);
