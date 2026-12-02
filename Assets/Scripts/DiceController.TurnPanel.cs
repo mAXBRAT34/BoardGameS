@@ -25,7 +25,7 @@ public partial class DiceController
     int CurrentPoints(Seat player)
     {
         return Mathf.Max(0, 1000 + player.cell * 50 + player.tickets
-            - Mathf.FloorToInt(elapsed) - player.penalties * 75);
+            - Mathf.FloorToInt(player.activeSeconds) - player.penalties * 75);
     }
 
     static void Fill(Rect area, Color color)
