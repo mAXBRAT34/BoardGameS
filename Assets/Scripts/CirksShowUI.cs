@@ -63,12 +63,51 @@ internal sealed class CirksShowUI
         Rect frame=new Rect(slot.center.x-width*.5f,slot.y,width,slot.height);
         GUI.DrawTextureWithTexCoords(frame,tex,new Rect(0,1-crop,1,crop),true);
     }
+    bool historySelected;
+    int matchIndex;
+    List<CirksLeaderboardStore.Match> history;
+    Vector2 historyScroll;
+    void History(Rect view)
+    {
+        if(history==null || history.Count==0)
+        {
+            Text(view,"Finish a new game to start your history.",22,Ink);
+            return;
+        }
+        var game=history[matchIndex];
+        bool canPrev=matchIndex>0, canNext=matchIndex+1<history.Count;
+        if(canPrev && Button(new Rect(view.x,view.y,90,42),"NEWER")){matchIndex--;historyScroll=Vector2.zero;}
+        if(canNext && Button(new Rect(view.xMax-90,view.y,90,42),"OLDER")){matchIndex++;historyScroll=Vector2.zero;}
+        game=history[matchIndex];
+        string date=new System.DateTime(game.finishedUtcTicks,System.DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+        Text(new Rect(view.x+92,view.y,view.width-184,42),
+            "Game "+(history.Count-matchIndex)+"   •   "+date+"   •   "+Clock(game.seconds),19,Ink);
+        var list=new Rect(view.x,view.y+48,view.width,view.height-48);
+        historyScroll=GUI.BeginScrollView(list,historyScroll,new Rect(0,0,list.width-22,game.players.Count*53));
+        for(int i=0;i<game.players.Count;i++)
+        {
+            var e=game.players[i];float y=i*53;
+            Image(new Rect(0,y,list.width-25,50),"Result");
+            Portrait(new Rect(22,y+3,62,44),e.heroId);
+            Text(new Rect(88,y,255,50),"#"+e.place+"  "+e.playerName,21,Ink);
+            Text(new Rect(345,y,147,50),e.score+" P",20,Ink);
+            Text(new Rect(519,y,143,50),Clock(e.playSeconds),20,Ink);
+        }
+        GUI.EndScrollView();
+    }
     public bool Results(List<CirksLeaderboardStore.Entry> records,bool standalone)
     {
         if(standalone) Image(new Rect(0,0,W,H),"Night",ScaleMode.ScaleAndCrop);
-        var r=Panel("LEADERBOARD",760,560);
-        Rect view=new Rect(r.x+24,r.y+94,r.width-48,385);
-        if(records.Count==0)Text(view,"Finish a game to see your first result.",23,Ink);
+        var r=Panel(historySelected?"HISTORY":"LEADERBOARD",760,560);
+        if(Button(new Rect(r.center.x-207,r.y+83,199,43),"RANKING"))historySelected=false;
+        if(Button(new Rect(r.center.x+8,r.y+83,199,43),"HISTORY"))
+        {
+            history=CirksLeaderboardStore.GetHistory();
+            historySelected=true;matchIndex=0;historyScroll=Vector2.zero;
+        }
+        Rect view=new Rect(r.x+24,r.y+139,r.width-48,337);
+        if(historySelected)History(view);
+        else if(records.Count==0)Text(view,"Finish a game to see your first result.",23,Ink);
         else
         {
             scroll=GUI.BeginScrollView(view,scroll,new Rect(0,0,view.width-22,records.Count*72));

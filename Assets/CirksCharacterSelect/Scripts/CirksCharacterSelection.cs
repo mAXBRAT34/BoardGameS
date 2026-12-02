@@ -96,6 +96,7 @@ public class CirksCharacterSelection : MonoBehaviour
         {
             playerNameInput.characterLimit = 18;
             playerNameInput.onValueChanged.AddListener(LockOnName);
+            playerNameInput.onValueChanged.AddListener(CheckName);
             // The name field must be empty on every entry to CharacterSelect.
             // Previously saved names are still available to GameScene -> LOAD DATA.
             playerNameInput.SetTextWithoutNotify(string.Empty);
@@ -170,6 +171,18 @@ public class CirksCharacterSelection : MonoBehaviour
         }
     }
 
+    readonly System.Collections.Generic.HashSet<string> confirmedNames =
+        new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    bool showingNameError;
+    void CheckName(string input)
+    {
+        bool taken=confirmedNames.Contains((input ?? "").Trim());
+        if(confirmButton)confirmButton.interactable=!taken;
+        if(taken)ShowStatus("Name already taken. Choose another name.");
+        else if(showingNameError)ShowStatus("Choose a character and enter your name");
+        showingNameError=taken;
+    }
+
     public void ConfirmSelection()
     {
         if(startingMatch)return;
@@ -196,6 +209,11 @@ public class CirksCharacterSelection : MonoBehaviour
             return;
         }
 
+        if(!confirmedNames.Add(playerName))
+        {
+            CheckName(playerName);
+            return;
+        }
         LockOnName(playerName);
         int count=lockedCount;
         PlayerPrefs.SetString("Cirks_SeatName" + seat, playerName);
@@ -236,12 +254,12 @@ public class CirksCharacterSelection : MonoBehaviour
 
     private void ShowStatus(string message)
     {
-        if (statusLabel != null) statusLabel.text = message;
+        if (statusLabel != null) statusLabel.text = playerNameInput && confirmedNames.Contains(playerNameInput.text.Trim()) && !startingMatch ? "Name already taken. Choose another name." : message;
     }
 
     private void OnDestroy()
     {
-        if(playerNameInput)playerNameInput.onValueChanged.RemoveListener(LockOnName);
+        if(playerNameInput){playerNameInput.onValueChanged.RemoveListener(LockOnName);playerNameInput.onValueChanged.RemoveListener(CheckName);}
         if (previousButton != null) previousButton.onClick.RemoveListener(PreviousCharacter);
         if (nextButton != null) nextButton.onClick.RemoveListener(NextCharacter);
         if (confirmButton != null) confirmButton.onClick.RemoveListener(ConfirmSelection);

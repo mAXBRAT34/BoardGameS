@@ -22,9 +22,20 @@ public static class CirksLeaderboardStore
     }
 
     [Serializable]
+    public class Match
+    {
+        public long finishedUtcTicks;
+        public int seconds;
+        public List<Entry> players;
+    }
+
+    public static List<Match> GetHistory() => Read().matches;
+
+    [Serializable]
     private class SaveData
     {
         public List<Entry> entries = new List<Entry>();
+        public List<Match> matches = new List<Match>();
     }
 
     public static List<Entry> GetTopScores()
@@ -67,7 +78,11 @@ public static class CirksLeaderboardStore
             entry.playedAtUtcTicks=stamp;
             entry.playerName=SanitizeName(entry.playerName);
         }
-        // Insert the complete match and persist it in one write.
+        save.matches.Insert(0,new Match{
+            finishedUtcTicks=stamp, seconds=standings[0].matchSeconds,
+            players=new List<Entry>(standings)
+        });
+        // Both views are committed together; ranking only mutates the entries list.
         save.entries.InsertRange(0,standings);
         RankPlayers(save.entries);
         PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(save));
@@ -90,6 +105,7 @@ public static class CirksLeaderboardStore
         {
             SaveData result = JsonUtility.FromJson<SaveData>(json);
             if (result == null || result.entries == null) return new SaveData();
+            if(result.matches==null) result.matches=new List<Match>();
             result.entries.RemoveAll(x => x == null || x.score < 0);
             if(!PlayerPrefs.HasKey(CleanupKey))
             {
