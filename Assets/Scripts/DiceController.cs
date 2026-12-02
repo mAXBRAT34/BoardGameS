@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Playables;
 using UnityEngine.Animations;
 
-public class DiceController : MonoBehaviour
+public partial class DiceController : MonoBehaviour
 {
     public float jumpForce = 5, rotationForce = 10;
     public AnimationClip[] poses;
@@ -49,7 +49,7 @@ public class DiceController : MonoBehaviour
         CalibrateFaces();
         cam = Camera.main;
         cam.orthographic = false;
-        cam.fieldOfView = Mathf.Clamp(51f / Mathf.Min(1f, cam.aspect / 1.35f), 51f, 85f);
+        LayoutBoard();
         transform.localScale *= .72f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.maxAngularVelocity=12f;
@@ -104,34 +104,6 @@ public class DiceController : MonoBehaviour
         return (i-rowStart-(occupants-1)*.5f)*(occupants==2?.98f:.72f);
     }
     float SlotZ(int i) => seats.Length<=3?0f:(i/3-.5f)*.90f;
-    IEnumerator Land(Seat s)
-    {
-        int cell=s.cell;
-        bool hazard=cell==7 || cell==10 || cell==14 || cell==17 || cell==21;
-        if(hazard)
-        {
-            if(s.shield){s.shield=false;message="Shield blocked the trap!";yield return new WaitForSeconds(.85f);yield break;}
-            s.penalties++;
-        }
-        int destination=cell;
-        switch(cell)
-        {
-            case 2: case 12: s.shield=true;message="Shield: blocks the next trap";break;
-            case 3: case 18: destination+=2;message="Springboard: +2";break;
-            case 5: case 15: s.tickets+=120;message="Treasure: +120 points";break;
-            case 6: case 19: s.boost=true;message="Rocket: +2 on your next roll";break;
-            case 7: case 21: destination-=2;message="Ice slide: -2";break;
-            case 9: destination=13;message="Portal to tile 14";break;
-            case 10: case 17: s.tickets-=80;message="Toll: -80 points";break;
-            case 11: destination+=3;message="Trampoline: +3";break;
-            case 14: destination=11;message="Trapdoor to tile 12";break;
-            default:yield break;
-        }
-        Pose(s,2);
-        yield return new WaitForSeconds(.85f);
-        if(destination!=cell)yield return Move(s,destination);
-        else Pose(s,0);
-    }
     void Pose(Seat s,int pose)
     {
         if(s.clip.IsValid()) s.graph.DestroyPlayable(s.clip);
@@ -181,6 +153,7 @@ public class DiceController : MonoBehaviour
     void Update()
     {
         if(CirksSceneFlow.Busy || CirksSceneFlow.VisitingSettings)return;
+        if (cam && (Screen.width != layoutWidth || Screen.height != layoutHeight)) LayoutBoard();
         if (!finished && Input.GetKeyDown(KeyCode.Escape))
         {
             if(showingRecords)showingRecords=false;
@@ -188,7 +161,7 @@ public class DiceController : MonoBehaviour
         }
         if (!paused && !finished && seats!=null)
         {
-            if(!busy && Input.GetMouseButtonDown(0) && dieHitbox &&
+            if(!busy && Input.GetMouseButtonDown(0) && dieHitbox && cam.pixelRect.Contains(Input.mousePosition) &&
                 dieHitbox.Raycast(cam.ScreenPointToRay(Input.mousePosition),out _,cam.farClipPlane))
                 StartCoroutine(Roll());
             elapsed += Time.deltaTime;
@@ -269,7 +242,7 @@ public class DiceController : MonoBehaviour
             standings.Add(new CirksLeaderboardStore.Entry{
                 playerName=player.name, heroId=player.hero, hasDetails=true,
                 place=standings.Count+1, matchSeconds=seconds,playSeconds=Mathf.FloorToInt(player.activeSeconds),
-                score=Mathf.Max(0,1000+player.cell*50+player.tickets-seconds-player.penalties*75)
+                score=CurrentPoints(player)
             });
         }
         CirksLeaderboardStore.SubmitMatch(standings);
@@ -331,6 +304,7 @@ public class DiceController : MonoBehaviour
         if(seats==null || CirksSceneFlow.VisitingSettings)return;
         CirksShowUI.Begin();
         float w=CirksShowUI.W,h=CirksShowUI.H;
+        if (finished || paused) Fill(new Rect(0,0,PanelWidth,h), panelInk);
         if(finished)
         {
             view.MatchResults(standings,Mathf.FloorToInt(elapsed));
@@ -338,13 +312,12 @@ public class DiceController : MonoBehaviour
         }
         if(!paused)
         {
-            Rect timer=new Rect(14,14,174,42);
-            GUI.Box(timer,GUIContent.none);
-            CirksShowUI.Text(timer,"TIME   "+CirksShowUI.Clock(Mathf.FloorToInt(elapsed)),21,Color.white,true);
+            DrawTurnPanel();
             Names();
-            Rect status=new Rect(14,h-62,360,46);
+            Rect status=new Rect(PanelWidth+10,h-62,360,46);
             GUI.Box(status,GUIContent.none);
             CirksShowUI.Text(status,seats[turn].name+"  •  "+message,17,Color.white,true);
+            DrawTileEvent();
             if(view.Button(new Rect(w-177,h-66,160,50),"PAUSE"))
             {
                 Pause(true);
