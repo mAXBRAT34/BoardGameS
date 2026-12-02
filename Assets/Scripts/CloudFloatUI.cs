@@ -119,7 +119,7 @@ public class CloudFloatUI : MonoBehaviour
         if (!CloudsEnabled)
             return;
 
-        float dt = Time.deltaTime;
+        float dt = Time.unscaledDeltaTime;
         elapsed += dt;
 
         Vector2 position = cloud.anchoredPosition;

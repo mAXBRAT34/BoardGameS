@@ -10,13 +10,13 @@ public static class CirksLeaderboardStore
 {
     private const string SaveKey = "Cirks_Leaderboard_v1";
     private const string CurrentPlayerKey = "Cirks_PlayerName"; // CharacterSelect already uses this.
-    private const int MaxEntries = 10;
+    private const string CleanupKey = "Cirks_Leaderboard_CleanedExamples_v1";
 
     [Serializable]
     public class Entry
     {
         public string playerName;
-        public int score, heroId, playSeconds;
+        public int score, heroId, playSeconds, place, matchSeconds;
         public bool hasDetails;
         public long playedAtUtcTicks;
     }
@@ -30,9 +30,7 @@ public static class CirksLeaderboardStore
     public static List<Entry> GetTopScores()
     {
         SaveData save = Read();
-        Sort(save.entries);
-        if (save.entries.Count > MaxEntries)
-            save.entries.RemoveRange(MaxEntries, save.entries.Count - MaxEntries);
+        RankPlayers(save.entries);
         return save.entries;
     }
 
@@ -53,12 +51,27 @@ public static class CirksLeaderboardStore
 
         SaveData save = Read();
         save.entries.Add(new Entry { playerName = playerName, score = finalScore, heroId = heroId, playSeconds = Mathf.Max(0,playSeconds), hasDetails = heroId>=0 && heroId<7, playedAtUtcTicks = DateTime.UtcNow.Ticks });
-        Sort(save.entries);
-        if (save.entries.Count > MaxEntries)
-            save.entries.RemoveRange(MaxEntries, save.entries.Count - MaxEntries);
+        RankPlayers(save.entries);
         PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save));
         PlayerPrefs.Save();
         Debug.Log("Leaderboard: saved " + playerName + " with " + finalScore + " points.");
+    }
+
+    public static void SubmitMatch(List<Entry> standings)
+    {
+        if(standings.Count==0)return;
+        SaveData save=Read();
+        long stamp=DateTime.UtcNow.Ticks;
+        foreach(var entry in standings)
+        {
+            entry.playedAtUtcTicks=stamp;
+            entry.playerName=SanitizeName(entry.playerName);
+        }
+        // Insert the complete match and persist it in one write.
+        save.entries.InsertRange(0,standings);
+        RankPlayers(save.entries);
+        PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(save));
+        PlayerPrefs.Save();
     }
 
     private static string SanitizeName(string name)
@@ -78,6 +91,13 @@ public static class CirksLeaderboardStore
             SaveData result = JsonUtility.FromJson<SaveData>(json);
             if (result == null || result.entries == null) return new SaveData();
             result.entries.RemoveAll(x => x == null || x.score < 0);
+            if(!PlayerPrefs.HasKey(CleanupKey))
+            {
+                result.entries.RemoveAll(e => !e.hasDetails && (e.playerName=="ffff" || e.playerName=="hhh" || e.playerName=="Test Player"));
+                PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(result));
+                PlayerPrefs.SetInt(CleanupKey,1);
+                PlayerPrefs.Save();
+            }
             return result;
         }
         catch (Exception ex)
@@ -87,11 +107,17 @@ public static class CirksLeaderboardStore
         }
     }
 
-    private static void Sort(List<Entry> entries)
+    private static void RankPlayers(List<Entry> entries)
     {
-        entries.Sort((a, b) =>
-        {
-            return b.playedAtUtcTicks.CompareTo(a.playedAtUtcTicks);
+        foreach(var e in entries)e.playerName=SanitizeName(e.playerName);
+        entries.Sort((a,b)=>{
+            int points=b.score.CompareTo(a.score);
+            if(points!=0)return points;
+            int first=a.playedAtUtcTicks.CompareTo(b.playedAtUtcTicks);
+            if(first!=0)return first;
+            return StringComparer.OrdinalIgnoreCase.Compare(a.playerName,b.playerName);
         });
+        var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        entries.RemoveAll(e=>!seen.Add(e.playerName));
     }
 }

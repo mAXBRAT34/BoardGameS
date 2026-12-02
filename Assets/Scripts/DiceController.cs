@@ -15,6 +15,8 @@ public class DiceController : MonoBehaviour
     {
         public string name;
         public int hero, cell, penalties;
+        public bool shield, boost;
+        public int tickets;
         public float groundOffset, activeSeconds;
         public Color nameColor;
         public SpriteRenderer sprite;
@@ -31,20 +33,26 @@ public class DiceController : MonoBehaviour
     readonly System.Collections.Generic.List<Canvas> hidden=new System.Collections.Generic.List<Canvas>();
     int turn;
     float elapsed;
-    bool busy, paused, settings, finished;
+    bool busy, paused, finished;
     string message = "Click the die";
+    Collider dieHitbox;
+    readonly System.Collections.Generic.List<CirksLeaderboardStore.Entry> standings = new System.Collections.Generic.List<CirksLeaderboardStore.Entry>();
     Rigidbody body;
     AudioSource sounds;
     Camera cam;
-    Vector3 tray = new Vector3(0, 1.64f, -6.1f);
+    Vector3 tray = CirksIslandStage.TrayCenter + Vector3.up*1.1f;
     void Start()
     {
         body = GetComponent<Rigidbody>();
         if (!body) { enabled = false; return; }
+        dieHitbox=GetComponent<BoxCollider>();
         CalibrateFaces();
         cam = Camera.main;
         cam.orthographic = false;
-        cam.fieldOfView = Mathf.Clamp(46f / Mathf.Min(1f, cam.aspect / 1.35f), 46f, 85f);
+        cam.fieldOfView = Mathf.Clamp(51f / Mathf.Min(1f, cam.aspect / 1.35f), 51f, 85f);
+        transform.localScale *= .72f;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.maxAngularVelocity=12f;
         body.position = tray;
         sounds = gameObject.AddComponent<AudioSource>();
         var templates = new GameObject[7];
@@ -85,10 +93,45 @@ public class DiceController : MonoBehaviour
     Vector3 Point(int c,int i)
     {
         int row=c/6, col=row%2==0?c%6:5-c%6;
-        return CirksIslandStage.IslandOffset(c) + new Vector3((col-2.5f)*1.65f+(i<0?0:(i%3-1)*.33f),
-            1.10f, -4.1f+row*1.65f+(i<0?0:.35f+i/3*.26f));
+        return CirksIslandStage.IslandOffset(c) + new Vector3((col-2.5f)*1.65f+SlotX(i),
+            1.10f, -4.1f+row*1.65f+SlotZ(i));
     }
-    static int Effect(int c) => c==3||c==11||c==18?2:c==7||c==14||c==21?-2:0;
+    float SlotX(int i)
+    {
+        int columns=Mathf.Min(seats.Length,3);
+        int rowStart=i/columns*columns;
+        int occupants=Mathf.Min(columns,seats.Length-rowStart);
+        return (i-rowStart-(occupants-1)*.5f)*(occupants==2?.98f:.72f);
+    }
+    float SlotZ(int i) => seats.Length<=3?0f:(i/3-.5f)*.90f;
+    IEnumerator Land(Seat s)
+    {
+        int cell=s.cell;
+        bool hazard=cell==7 || cell==10 || cell==14 || cell==17 || cell==21;
+        if(hazard)
+        {
+            if(s.shield){s.shield=false;message="Shield blocked the trap!";yield return new WaitForSeconds(.85f);yield break;}
+            s.penalties++;
+        }
+        int destination=cell;
+        switch(cell)
+        {
+            case 2: case 12: s.shield=true;message="Shield: blocks the next trap";break;
+            case 3: case 18: destination+=2;message="Springboard: +2";break;
+            case 5: case 15: s.tickets+=120;message="Treasure: +120 points";break;
+            case 6: case 19: s.boost=true;message="Rocket: +2 on your next roll";break;
+            case 7: case 21: destination-=2;message="Ice slide: -2";break;
+            case 9: destination=13;message="Portal to tile 14";break;
+            case 10: case 17: s.tickets-=80;message="Toll: -80 points";break;
+            case 11: destination+=3;message="Trampoline: +3";break;
+            case 14: destination=11;message="Trapdoor to tile 12";break;
+            default:yield break;
+        }
+        Pose(s,2);
+        yield return new WaitForSeconds(.85f);
+        if(destination!=cell)yield return Move(s,destination);
+        else Pose(s,0);
+    }
     void Pose(Seat s,int pose)
     {
         if(s.clip.IsValid()) s.graph.DestroyPlayable(s.clip);
@@ -137,23 +180,36 @@ public class DiceController : MonoBehaviour
     }
     void Update()
     {
+        if(CirksSceneFlow.Busy || CirksSceneFlow.VisitingSettings)return;
         if (!finished && Input.GetKeyDown(KeyCode.Escape))
         {
-            if(showingRecords || settings){showingRecords=false;settings=false;}
+            if(showingRecords)showingRecords=false;
             else Pause(!paused);
         }
         if (!paused && !finished && seats!=null)
         {
+            if(!busy && Input.GetMouseButtonDown(0) && dieHitbox &&
+                dieHitbox.Raycast(cam.ScreenPointToRay(Input.mousePosition),out _,cam.farClipPlane))
+                StartCoroutine(Roll());
             elapsed += Time.deltaTime;
             seats[turn].activeSeconds += Time.deltaTime;
         }
     }
-    void OnMouseDown()
+    bool escapedTray;
+    void FixedUpdate()
     {
-        if (enabled && body && !paused && !busy && !finished) StartCoroutine(Roll());
+        if(!body || paused) return;
+        Vector3 relative=body.position-CirksIslandStage.TrayCenter;
+        if(relative.y>=-.2f && Mathf.Abs(relative.x)<2.5f && Mathf.Abs(relative.z)<1.55f)return;
+        escapedTray=true;
+        body.position=tray;
+        body.rotation=Quaternion.identity;
+        body.linearVelocity=Vector3.zero;
+        body.angularVelocity=Vector3.zero;
     }
     IEnumerator Roll()
     {
+        escapedTray=false;
         busy=true;
         message="Rolling...";
         body.position=tray;
@@ -172,7 +228,7 @@ public class DiceController : MonoBehaviour
         }
         Vector3 up=transform.InverseTransformDirection(Vector3.up);
         float alignment=Mathf.Max(Mathf.Abs(up.x),Mathf.Abs(up.y),Mathf.Abs(up.z));
-        if(body.position.y < 0 || !body.IsSleeping() || alignment<.94f)
+        if(escapedTray || body.position.y < 0 || !body.IsSleeping() || alignment<.94f)
         {
             body.position=tray; body.rotation=Quaternion.identity;
             body.linearVelocity=Vector3.zero; body.angularVelocity=Vector3.zero;
@@ -181,24 +237,42 @@ public class DiceController : MonoBehaviour
         int value = ReadTopFace();
         var s=seats[turn];
         message=s.name+" rolled "+value;
-        yield return Move(s,Mathf.Min(Finish,s.cell+value));
-        int effect=Effect(s.cell);
-        if(effect!=0)
-        {
-            if(effect<0) s.penalties++;
-            message=effect>0?"Bonus! +2":"Oops! -2";
-            Pose(s,2); yield return new WaitForSeconds(.55f);
-            yield return Move(s,s.cell+effect);
-        }
+        int bonus=s.boost?2:0;
+        s.boost=false;
+        if(bonus>0)message+=" +2 rocket";
+        yield return Move(s,Mathf.Min(Finish,s.cell+value+bonus));
+        yield return Land(s);
         if(s.cell==Finish)
         {
             finished=true; message=s.name+" wins!";
-            foreach(var player in seats)
-                CirksLeaderboardStore.SubmitScore(player.name,Mathf.Max(0,1000+player.cell*50-Mathf.FloorToInt(elapsed)-player.penalties*75),player.hero,Mathf.FloorToInt(player.activeSeconds));
+            FinishMatch();
             Pose(s,2);
         }
         else turn=(turn+1)%seats.Length;
         busy=false;
+    }
+    void FinishMatch()
+    {
+        int seconds=Mathf.FloorToInt(elapsed);
+        int[] order=new int[seats.Length];
+        for(int i=0;i<order.Length;i++)order[i]=i;
+        System.Array.Sort(order,(left,right)=>{
+            var a=seats[left];var b=seats[right];
+            int byCell=b.cell.CompareTo(a.cell);
+            if(byCell!=0)return byCell;
+            int byPenalty=a.penalties.CompareTo(b.penalties);
+            return byPenalty!=0?byPenalty:left.CompareTo(right);
+        });
+        foreach(int i in order)
+        {
+            var player=seats[i];
+            standings.Add(new CirksLeaderboardStore.Entry{
+                playerName=player.name, heroId=player.hero, hasDetails=true,
+                place=standings.Count+1, matchSeconds=seconds,playSeconds=Mathf.FloorToInt(player.activeSeconds),
+                score=Mathf.Max(0,1000+player.cell*50+player.tickets-seconds-player.penalties*75)
+            });
+        }
+        CirksLeaderboardStore.SubmitMatch(standings);
     }
     IEnumerator Move(Seat s,int target)
     {
@@ -221,7 +295,7 @@ public class DiceController : MonoBehaviour
     void Pause(bool value)
     {
         paused=value;
-        showingRecords=settings=false;
+        showingRecords=false;
         Time.timeScale=value?0f:1f;
         if(value)
         {
@@ -254,18 +328,26 @@ public class DiceController : MonoBehaviour
     }
     void OnGUI()
     {
-        if(seats==null)return;
+        if(seats==null || CirksSceneFlow.VisitingSettings)return;
         CirksShowUI.Begin();
         float w=CirksShowUI.W,h=CirksShowUI.H;
+        if(finished)
+        {
+            view.MatchResults(standings,Mathf.FloorToInt(elapsed));
+            return;
+        }
         if(!paused)
         {
+            Rect timer=new Rect(14,14,174,42);
+            GUI.Box(timer,GUIContent.none);
+            CirksShowUI.Text(timer,"TIME   "+CirksShowUI.Clock(Mathf.FloorToInt(elapsed)),21,Color.white,true);
             Names();
             Rect status=new Rect(14,h-62,360,46);
             GUI.Box(status,GUIContent.none);
             CirksShowUI.Text(status,seats[turn].name+"  •  "+message,17,Color.white,true);
-            if(view.Button(new Rect(w-177,h-66,160,50),finished?"RESULTS":"PAUSE"))
+            if(view.Button(new Rect(w-177,h-66,160,50),"PAUSE"))
             {
-                if(finished) SceneManager.LoadScene("Leaderboard"); else Pause(true);
+                Pause(true);
             }
             return;
         }
@@ -274,31 +356,15 @@ public class DiceController : MonoBehaviour
             if(view.Results(records,false))showingRecords=false;
             return;
         }
-        var panel=view.Panel(settings?"SETTINGS":"PAUSED",410,470);
+        var panel=view.Panel("PAUSED",410,470);
         float x=panel.x+57,y=panel.y+100;
-        if(settings)
-        {
-            var audio=GameAudioManager.Instance;
-            if(audio)
-            {
-                CirksShowUI.Text(new Rect(x,y,296,36),"MUSIC",18,Color.black);
-                float m=GUI.HorizontalSlider(new Rect(x,y+40,296,24),audio.MusicVolume,0,1);
-                if(m!=audio.MusicVolume)audio.SetMusicVolume(m);
-                CirksShowUI.Text(new Rect(x,y+70,296,36),"SOUND EFFECTS",18,Color.black);
-                float v=GUI.HorizontalSlider(new Rect(x,y+110,296,24),audio.SfxVolume,0,1);
-                if(v!=audio.SfxVolume)audio.SetSfxVolume(v);
-                if(view.Button(new Rect(x,y+160,296,58),"NEXT SONG"))audio.NextTrack();
-            }
-            if(view.Button(new Rect(x,y+245,296,58),"BACK"))settings=false;
-        }
-        else
         {
             if(view.Button(new Rect(x,y,296,62),"CONTINUE"))Pause(false);
             if(view.Button(new Rect(x,y+78,296,62),"LEADERBOARD"))
             { records=CirksLeaderboardStore.GetTopScores();showingRecords=true; }
-            if(view.Button(new Rect(x,y+156,296,62),"SETTINGS"))settings=true;
+            if(view.Button(new Rect(x,y+156,296,62),"SETTINGS"))CirksSceneFlow.Go("Settings");
             if(view.Button(new Rect(x,y+234,296,62),"MAIN MENU"))
-            { Pause(false);SceneManager.LoadScene("MainMenu"); }
+            { CirksSceneFlow.Go("MainMenu"); }
         }
     }
     void OnDestroy()

@@ -6,11 +6,11 @@ public class CirksSceneNavigation : MonoBehaviour
 {
     public void OpenCharacterSelection()
     {
-        SceneManager.LoadScene("CharacterSelect");
+        CirksSceneFlow.Go("CharacterSelect");
     }
 
     public void BackToMainMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        CirksSceneFlow.Go("MainMenu");
     }
 }

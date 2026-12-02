@@ -6,12 +6,12 @@ public class MenuSceneNavigation : MonoBehaviour
 {
     public void OpenSettings()
     {
-        SceneManager.LoadScene("Settings");
+        CirksSceneFlow.Go("Settings");
     }
 
     public void BackToMainMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        CirksSceneFlow.Go("MainMenu");
     }
 
     public void ExitGame()

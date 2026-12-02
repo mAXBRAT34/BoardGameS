@@ -5,6 +5,7 @@ internal sealed class CirksIslandStage : MonoBehaviour
 {
     readonly List<Mesh> meshes=new List<Mesh>();
     Material stone,sky,oldSky;
+    public static readonly Vector3 TrayCenter = new Vector3(0,.37f,-7.00f);
     public void Build(Camera cam)
     {
         var rock=GameObject.Find("Tile 01 - lacquer base").GetComponent<Renderer>();
@@ -22,11 +23,17 @@ internal sealed class CirksIslandStage : MonoBehaviour
             var tile=GameObject.Find("Tile "+(i+1).ToString("00")+" - lacquer base");
             Vector3 offset = IslandOffset(i);
             tile.transform.position += offset;
+            tile.transform.localScale=Vector3.Scale(tile.transform.localScale,new Vector3(1.40f,1,1.30f));
             foreach(string part in new[]{"gold rim","enamel face"})
-                GameObject.Find("Tile "+(i+1).ToString("00")+" - "+part).transform.position+=offset;
-            Island(tile.transform.position-Vector3.up*.12f,.78f,.76f,.72f,i);
+            {
+                var layer=GameObject.Find("Tile "+(i+1).ToString("00")+" - "+part).transform;
+                layer.position+=offset;
+                var stretch=part=="enamel face"?new Vector3(1.40f,1.30f,1):new Vector3(1.40f,1,1.30f);
+                layer.localScale=Vector3.Scale(layer.localScale,stretch);
+            }
+            Island(tile.transform.position-Vector3.up*.12f,1.09f,.99f,.72f,i);
         }
-        Island(new Vector3(0,.37f,-6.10f),2.35f,1.04f,.83f,24);
+        Island(TrayCenter,2.50f,1.38f,.83f,24);
         oldSky=RenderSettings.skybox;
         var shader=Resources.Load<Shader>("CirksShow/IslandSky");
         if(shader)
@@ -39,7 +46,7 @@ internal sealed class CirksIslandStage : MonoBehaviour
     {
         int row=index/6;
         int column=row%2==0?index%6:5-index%6;
-        return new Vector3((column-2.5f)*.20f,0f,(row-1.5f)*.18f);
+        return new Vector3((column-2.5f)*.75f,0f,row*.55f);
     }
     void Island(Vector3 position,float x,float z,float depth,int seed)
     {
@@ -65,7 +72,30 @@ internal sealed class CirksIslandStage : MonoBehaviour
         {
             var tray=obj.AddComponent<BoxCollider>();tray.size=new Vector3(x*1.86f,.22f,z*1.86f);
             tray.center=Vector3.down*.11f;
+            // High invisible walls contain the die even at the apex of its jump.
+            float halfX=x*.84f, halfZ=z*.84f;
+            for(int sign=-1; sign<=1;sign+=2)
+            {
+                Wall(obj.transform,new Vector3(sign*halfX,0,0),new Vector3(.14f,5f,halfZ*2+.2f));
+                Wall(obj.transform,new Vector3(0,0,sign*halfZ),new Vector3(halfX*2+.2f,5f,.14f));
+            }
         }
+    }
+    void Wall(Transform parent,Vector3 position,Vector3 size)
+    {
+        var wall=new GameObject("Dice rail");
+        wall.transform.SetParent(parent,false);
+        wall.transform.localPosition=position;
+        var collider=wall.AddComponent<BoxCollider>();
+        collider.size=size;
+        collider.center=Vector3.up*(size.y*.5f-.06f);
+        var lip=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        lip.name="Raised brass edge";
+        lip.transform.SetParent(wall.transform,false);
+        lip.transform.localPosition=Vector3.up*.085f;
+        lip.transform.localScale=new Vector3(size.x,.17f,size.z);
+        lip.GetComponent<Collider>().enabled=false;
+        lip.GetComponent<Renderer>().sharedMaterial=GameObject.Find("Tile 01 - gold rim").GetComponent<Renderer>().sharedMaterial;
     }
     void OnDestroy()
     {

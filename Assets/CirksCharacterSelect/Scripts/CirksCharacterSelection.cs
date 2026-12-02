@@ -48,6 +48,15 @@ public class CirksCharacterSelection : MonoBehaviour
 
     private int selectedIndex;
     private int seat;
+    private int lockedCount;
+    private bool startingMatch;
+    void LockOnName(string value)
+    {
+        if(lockedCount>0 || string.IsNullOrWhiteSpace(value))return;
+        lockedCount=Mathf.Clamp(PlayerPrefs.GetInt(CirksPlayerCount.SaveKey,2),2,6);
+        var selector=FindFirstObjectByType<CirksPlayerCount>();
+        if(selector)selector.LockCount();
+    }
     private float idleTimer;
     private Vector2 basePosition;
     private Vector3 baseScale;
@@ -86,6 +95,7 @@ public class CirksCharacterSelection : MonoBehaviour
         if (playerNameInput != null)
         {
             playerNameInput.characterLimit = 18;
+            playerNameInput.onValueChanged.AddListener(LockOnName);
             // The name field must be empty on every entry to CharacterSelect.
             // Previously saved names are still available to GameScene -> LOAD DATA.
             playerNameInput.SetTextWithoutNotify(string.Empty);
@@ -162,6 +172,7 @@ public class CirksCharacterSelection : MonoBehaviour
 
     public void ConfirmSelection()
     {
+        if(startingMatch)return;
         string playerName = playerNameInput != null ? playerNameInput.text.Trim() : "";
 
         // Blank or whitespace-only input cannot start the game.
@@ -185,18 +196,20 @@ public class CirksCharacterSelection : MonoBehaviour
             return;
         }
 
-        int count = Mathf.Clamp(PlayerPrefs.GetInt(CirksPlayerCount.SaveKey, 2), 2, 6);
+        LockOnName(playerName);
+        int count=lockedCount;
         PlayerPrefs.SetString("Cirks_SeatName" + seat, playerName);
         PlayerPrefs.SetInt("Cirks_SeatHero" + seat, selectedIndex);
         if (++seat < count)
         {
             playerNameInput.SetTextWithoutNotify("");
-            selectedIndex = (selectedIndex + 1) % characters.Length;
+            // Keep the confirmed hero on the podium until the next player uses an arrow.
             ShowCharacter();
             ShowStatus("Player " + (seat + 1) + " / " + count + " - choose a hero and enter a name");
             playerNameInput.ActivateInputField();
             return;
         }
+        startingMatch=true;
         playerName = PlayerPrefs.GetString("Cirks_SeatName0");
         selectedIndex = PlayerPrefs.GetInt("Cirks_SeatHero0");
         PlayerPrefs.SetString(PlayerNameKey, playerName);
@@ -207,13 +220,13 @@ public class CirksCharacterSelection : MonoBehaviour
         if (playFade != null)
             playFade.StartTransition();
         else
-            SceneManager.LoadScene(gameSceneName);
+            CirksSceneFlow.Go(gameSceneName);
     }
 
     public void BackToMainMenu()
     {
         if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
-            SceneManager.LoadScene(mainMenuSceneName);
+            CirksSceneFlow.Go(mainMenuSceneName);
         else
         {
             ShowStatus("Add MainMenu to Build Profiles > Scene List.");
@@ -228,6 +241,7 @@ public class CirksCharacterSelection : MonoBehaviour
 
     private void OnDestroy()
     {
+        if(playerNameInput)playerNameInput.onValueChanged.RemoveListener(LockOnName);
         if (previousButton != null) previousButton.onClick.RemoveListener(PreviousCharacter);
         if (nextButton != null) nextButton.onClick.RemoveListener(NextCharacter);
         if (confirmButton != null) confirmButton.onClick.RemoveListener(ConfirmSelection);

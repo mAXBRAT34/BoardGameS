@@ -108,8 +108,15 @@ public sealed class CirksPlayerCount : MonoBehaviour
         SetRect(countText.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 70f));
     }
 
+    private bool locked;
+    public void LockCount()
+    {
+        locked=true;
+        Refresh();
+    }
     private void ChangeCount(int delta)
     {
+        if(locked)return;
         playerCount = Mathf.Clamp(playerCount + delta, MinPlayers, MaxPlayers);
         PlayerPrefs.SetInt(SaveKey, playerCount);
         PlayerPrefs.Save();
@@ -123,8 +130,8 @@ public sealed class CirksPlayerCount : MonoBehaviour
 
         if (selectionMode)
         {
-            if (minusButton != null) minusButton.interactable = playerCount > MinPlayers;
-            if (plusButton != null) plusButton.interactable = playerCount < MaxPlayers;
+            if (minusButton != null) minusButton.interactable = !locked && playerCount > MinPlayers;
+            if (plusButton != null) plusButton.interactable = !locked && playerCount < MaxPlayers;
         }
     }
 

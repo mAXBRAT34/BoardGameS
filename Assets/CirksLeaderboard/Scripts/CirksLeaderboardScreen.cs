@@ -19,6 +19,6 @@ public class CirksLeaderboardScreen : MonoBehaviour
     void OnGUI()
     {
         CirksShowUI.Begin();
-        if(view.Results(records,true)) UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        if(view.Results(records,true)) CirksSceneFlow.Go("MainMenu");
     }
 }
