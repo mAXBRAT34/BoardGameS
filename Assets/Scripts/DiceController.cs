@@ -213,7 +213,7 @@ public partial class DiceController : MonoBehaviour
         int bonus=s.boost?2:0;
         s.boost=false;
         if(bonus>0)message+=" +2 rocket";
-        yield return Move(s,Mathf.Min(Finish,s.cell+value+bonus));
+        yield return Move(s, s.cell + value + bonus);
         yield return Land(s);
         if(s.cell==Finish)
         {
@@ -249,19 +249,31 @@ public partial class DiceController : MonoBehaviour
     }
     IEnumerator Move(Seat s,int target)
     {
-        Pose(s,1);
-        while(s.cell!=target)
+        int direction = target >= s.cell ? 1 : -1;
+        int steps = Mathf.Abs(target - s.cell);
+        Pose(s, 1);
+        s.clip.SetSpeed(2.5);
+        for (int step = 0; step < steps; step++)
         {
-            Vector3 from=s.token.position;
-            s.cell+=target>s.cell?1:-1;
-            Vector3 to=Point(s.cell,turn) + Vector3.up * s.groundOffset;
+            if (s.cell == Finish) direction = -1;
+            Vector3 from = s.token.position;
+            s.cell += direction;
+            Vector3 to = Point(s.cell, turn) + Vector3.up * s.groundOffset;
+            Vector3 travel = to - from;
+            if (Mathf.Abs(travel.x) > .01f)
+                s.sprite.flipX = travel.x < 0f;
+            // Keep the side-view artwork visible on the turns between rows.
+            float side = s.sprite.flipX ? -1f : 1f;
+            float yaw = Mathf.Clamp(Mathf.Atan2(-travel.z * side, Mathf.Abs(travel.x))
+                * Mathf.Rad2Deg, -55f, 55f);
+            s.token.rotation = Quaternion.Euler(0f, yaw, 0f);
             Sound(stepSound);
-            for(float t=0;t<1;t+=Time.deltaTime*4)
+            for (float t = 0f; t < 1f; t += Time.deltaTime / .38f)
             {
-                s.token.position=Vector3.Lerp(from,to,t)+Vector3.up*Mathf.Sin(t*Mathf.PI)*.16f;
+                s.token.position = Vector3.Lerp(from, to, t);
                 yield return null;
             }
-            s.token.position=to;
+            s.token.position = to;
         }
         Pose(s,0);
     }
