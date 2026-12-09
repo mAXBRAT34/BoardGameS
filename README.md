@@ -49,3 +49,21 @@ Unity Hub instalē šai redaktora versijai atbilstošu **Windows Build Support**
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/2a42b255-a15f-4465-a32d-e3ab92b2bcb7" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ce0276d9-7941-4ef0-857e-319387452ec8" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/8e2e1b9c-b789-4014-9a66-5976f9846a0e" />
+
+
+## Jenga / Jelly Tower (Unity 6000.0.49f1)
+
+One BoardGameS project, two separate game scenes. START opens the original CharacterSelect:
+every player enters a unique name and chooses one of the seven original animated heroes.
+After all players are confirmed, choose CIRKS or JENGA. Jenga uses classic wooden blocks and one move per turn. Points are recorded for the ranking only.
+
+Jenga: hold the left mouse button on a timber and drag along its long axis.
+Shift = precision; right mouse button = orbit; mouse wheel = zoom; middle mouse button = pan;
+F = focus; 1/2/3 select top slot; Space confirms placement; Esc pauses.
+The selected player's animated hero is drawn at the real contact point and leans with the force.
+The character is visual feedback only: the player's mouse still determines the spring force.
+The tower uses 54 dynamic bodies, continuous collision during extraction, and 200 Hz physics.
+The original Cirks results and separate Jenga ranking/history are in the common Leaderboard scene.
+Each game's reset deletes only that game's visible saved results, with confirmation. Existing classic Jenga results migrate once to the classic history; legacy mixed-mode data is retained separately.
+
+See JENGA_INTEGRATION_TESTS.md for acceptance checks. Runtime testing in the Unity Editor is required.

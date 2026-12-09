@@ -84,7 +84,7 @@ public sealed class CirksSceneFlow : MonoBehaviour
     {
         if(!busy || Event.current.type!=EventType.Repaint)return;
         string active=SceneManager.GetActiveScene().name;
-        if(active!="GameScene" && active!="Leaderboard")return;
+        if(active!="GameScene" && active!="Leaderboard" && active!="Jenga" && active!="CharacterSelect")return;
         GUI.depth=-32000;
         GUI.matrix=Matrix4x4.identity;
         GUI.color=new Color(0,0,0,shade.alpha);

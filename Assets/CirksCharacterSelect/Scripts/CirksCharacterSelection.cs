@@ -235,10 +235,15 @@ public class CirksCharacterSelection : MonoBehaviour
         PlayerPrefs.SetString(SelectedCharacterNameKey, characters[selectedIndex].displayName);
         PlayerPrefs.Save();
 
-        if (playFade != null)
-            playFade.StartTransition();
-        else
-            CirksSceneFlow.Go(gameSceneName);
+        BoardGamesSession.Capture(characters);
+        var cursor = FindFirstObjectByType<CursorScript>();
+        if (cursor) BoardGamesSession.Cursors = cursor.BoardGameCursorTextures();
+        choosingGame = true;
+        if (playerNameInput) playerNameInput.DeactivateInputField();
+        foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            if (canvas.gameObject.scene == gameObject.scene) canvas.enabled = false;
+        foreach (var ray in FindObjectsByType<GraphicRaycaster>(FindObjectsSortMode.None))
+            if (ray.gameObject.scene == gameObject.scene) ray.enabled = false;
     }
 
     public void BackToMainMenu()
@@ -255,6 +260,34 @@ public class CirksCharacterSelection : MonoBehaviour
     private void ShowStatus(string message)
     {
         if (statusLabel != null) statusLabel.text = playerNameInput && confirmedNames.Contains(playerNameInput.text.Trim()) && !startingMatch ? "Name already taken. Choose another name." : message;
+    }
+
+    bool choosingGame;
+    readonly CirksShowUI gamePicker = new CirksShowUI();
+    void OnGUI()
+    {
+        if (!choosingGame) return;
+        CirksShowUI.Begin();
+        BoardGamesSession.Art(new Rect(0,0,CirksShowUI.W,CirksShowUI.H),"Night",ScaleMode.ScaleAndCrop);
+        var r = gamePicker.Panel("CHOOSE YOUR GAME",760,560);
+        CirksShowUI.Text(new Rect(r.x+25,r.y+91,710,38),"Your heroes are ready!",24,new Color(.27f,.18f,.12f));
+        int n = Mathf.Clamp(lockedCount,2,6);
+        for(int i=0;i<n;i++)
+        {
+            float x=r.center.x+(i-(n-1)*.5f)*105;
+            BoardGamesSession.DrawHero(new Rect(x-42,r.y+135,84,86),PlayerPrefs.GetInt("Cirks_SeatHero"+i),true);
+            CirksShowUI.Text(new Rect(x-52,r.y+218,104,26),PlayerPrefs.GetString("Cirks_SeatName"+i),14,new Color(.27f,.18f,.12f));
+        }
+        BoardGamesSession.Art(new Rect(r.x+45,r.y+250,315,159),"GameCirks",ScaleMode.ScaleToFit);
+        BoardGamesSession.Art(new Rect(r.x+400,r.y+250,315,159),"GameJenga",ScaleMode.ScaleToFit);
+        if(gamePicker.Button(new Rect(r.x+45,r.y+414,315,55),"CIRKS")) CirksSceneFlow.Go(gameSceneName);
+        if(gamePicker.Button(new Rect(r.x+400,r.y+414,315,55),"JENGA")) StartJenga();
+        if(gamePicker.Button(new Rect(r.center.x-110,r.yMax-67,220,48),"BACK")) BackToMainMenu();
+    }
+    void StartJenga()
+    {
+        if(!Application.CanStreamedLevelBeLoaded("Jenga")) {Debug.LogError("Jenga scene is not in Build Profiles.");return;}
+        CirksSceneFlow.Go("Jenga");
     }
 
     private void OnDestroy()

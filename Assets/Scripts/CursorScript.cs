@@ -25,6 +25,12 @@ public class CursorScript : MonoBehaviour
 
     private CursorState currentState = CursorState.Normal;
 
+    public Texture2D[] BoardGameCursorTextures()
+    {
+        Texture2D normal = cursors != null && defaultCursorIndex >= 0 && defaultCursorIndex < cursors.Length ? cursors[defaultCursorIndex] : null;
+        return new []{normal, hoverCursor, pressedCursor};
+    }
+
     private void Start()
     {
         SetCursor(defaultCursorIndex);

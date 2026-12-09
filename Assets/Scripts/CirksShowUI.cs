@@ -63,6 +63,7 @@ internal sealed class CirksShowUI
         Rect frame=new Rect(slot.center.x-width*.5f,slot.y,width,slot.height);
         GUI.DrawTextureWithTexCoords(frame,tex,new Rect(0,1-crop,1,crop),true);
     }
+    public void ResetHistoryView(){historySelected=false;history=null;matchIndex=0;historyScroll=Vector2.zero;scroll=Vector2.zero;}
     bool historySelected;
     int matchIndex;
     List<CirksLeaderboardStore.Match> history;

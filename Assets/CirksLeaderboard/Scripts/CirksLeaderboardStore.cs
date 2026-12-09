@@ -29,6 +29,8 @@ public static class CirksLeaderboardStore
         public List<Entry> players;
     }
 
+    public static void ResetResults(){PlayerPrefs.DeleteKey(SaveKey);PlayerPrefs.Save();}
+
     public static List<Match> GetHistory() => Read().matches;
 
     [Serializable]
