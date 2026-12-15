@@ -51,19 +51,144 @@ Unity Hub instalē šai redaktora versijai atbilstošu **Windows Build Support**
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/8e2e1b9c-b789-4014-9a66-5976f9846a0e" />
 
 
-## Jenga / Jelly Tower (Unity 6000.0.49f1)
+# JENGA — Jelly Tower
 
-One BoardGameS project, two separate game scenes. START opens the original CharacterSelect:
-every player enters a unique name and chooses one of the seven original animated heroes.
-After all players are confirmed, choose CIRKS or JENGA. Jenga uses classic wooden blocks and one move per turn. Points are recorded for the ranking only.
+## Projekta apraksts
 
-Jenga: hold the left mouse button on a timber and drag along its long axis.
-Shift = precision; right mouse button = orbit; mouse wheel = zoom; middle mouse button = pan;
-F = focus; 1/2/3 select top slot; Space confirms placement; Esc pauses.
-The selected player's animated hero is drawn at the real contact point and leans with the force.
-The character is visual feedback only: the player's mouse still determines the spring force.
-The tower uses 54 dynamic bodies, continuous collision during extraction, and 200 Hz physics.
-The original Cirks results and separate Jenga ranking/history are in the common Leaderboard scene.
-Each game's reset deletes only that game's visible saved results, with confirmation. Existing classic Jenga results migrate once to the classic history; legacy mixed-mode data is retained separately.
+Jenga ir klasiskās galda spēles trīsdimensiju digitālā versija, kas izstrādāta Unity spēļu dzinējā, izmantojot C# programmēšanas valodu.
 
-See JENGA_INTEGRATION_TESTS.md for acceptance checks. Runtime testing in the Unity Editor is required.
+Spēles mērķis ir uzmanīgi izvilkt koka klucīšus no torņa un novietot tos torņa augšpusē, nesagraujot konstrukciju.
+
+Spēlē ir realizēta fizikas sistēma, lokālais vairāku spēlētāju režīms, tēlu izvēle, punktu sistēma, rezultātu tabula un spēļu vēsture.
+
+## Galvenās funkcionalitātes
+
+- Klasiskais Jenga spēles režīms.
+- No 2 līdz 6 spēlētājiem.
+- 7 izvēlami spēles tēli.
+- Tornis no 54 koka klucīšiem.
+- Reālistiska klucīšu fizika un sadursmes.
+- Klucīšu izvilkšana ar datorpeli.
+- Paaugstinātas precizitātes vadības režīms.
+- Animēti spēles tēli.
+- Brīva kameras vadība.
+- Koka berzes, sadursmju un torņa sabrukšanas skaņas efekti.
+- Punktu uzskaites sistēma.
+- Individuāla spēlētāju laika uzskaite.
+- Automātiska uzvarētāja un zaudētāja noteikšana.
+- Rezultātu tabula un spēļu vēsture.
+- Pēdējo 200 spēļu rezultātu saglabāšana.
+- Spēles iestatījumi un pauzes izvēlne.
+
+## Spēles noteikumi
+
+1. Spēlētāji izvēlas savu tēlu un ievada vārdu.
+2. Tiek izveidots tornis no 54 klucīšiem, kas izvietoti 18 stāvos.
+3. Katrs spēlētājs savā gājienā uzmanīgi izvelk vienu klucīti.
+4. Izvilktais klucītis tiek novietots torņa augšpusē.
+5. Par veiksmīgi pabeigtu gājienu spēlētājs saņem 10 punktus.
+6. Pēc torņa stabilitātes pārbaudes gājiens pāriet nākamajam spēlētājam.
+7. Spēlētājs, kura gājiena laikā tornis sabrūk, zaudē.
+8. Pēc spēles beigām rezultāti tiek automātiski saglabāti.
+
+## Spēles vadība
+
+| Taustiņš | Funkcija |
+|---|---|
+| Kreisā peles poga | Klucīša satveršana un izvilkšana |
+| Labā peles poga | Kameras pagriešana |
+| Peles ritenītis | Kameras pietuvināšana un attālināšana |
+| Peles vidējā poga | Kameras pārvietošana |
+| Shift | Precīzāka klucīša izvilkšana |
+| A / D | Kameras pagriešana |
+| F | Kameras fokusēšana uz klucīti |
+| Space | Klucīša novietošana |
+| Esc | Spēles pauze |
+
+## Galvenie programmas skripti
+
+### BoardGamesSession.cs
+
+Nodrošina kopīgu resursu izmantošanu, tēlu attēlošanu, animāciju atskaņošanu, tekstūru ielādi un kursora resursu glabāšanu.
+
+### JengaBlock.cs
+
+Atbild par katra koka klucīša individuālajiem parametriem, fizikas komponentiem, atrašanās vietu, sadursmēm un vizuālo izcelšanu.
+
+### JengaGame.cs
+
+Galvenais spēles vadības skripts, kas nodrošina:
+
+- Torņa ģenerēšanu.
+- Fizikas aprēķinus.
+- Klucīšu satveršanu un pārvietošanu.
+- Spēlētāju gājienu secību.
+- Punktu un laika uzskaiti.
+- Torņa stabilitātes pārbaudi.
+- Uzvarētāja un zaudētāja noteikšanu.
+- Kameras un skaņas vadību.
+- Spēles saskarnes attēlošanu.
+- Rezultātu saglabāšanu.
+
+### JengaResultsView.cs
+
+Nodrošina rezultātu tabulas un spēļu vēstures attēlošanu. Spēlētāji tiek sakārtoti pēc uzvaru skaita un iegūtajiem punktiem.
+
+### TimberMesh.cs
+
+Programmiski ģenerē koka klucīšu 3D modeļus ar nošķeltām malām, tekstūru koordinātām un apgaismojumam nepieciešamajām virsmu normālēm.
+
+## Izmantotās tehnoloģijas
+
+| Tehnoloģija | Pielietojums |
+|---|---|
+| Unity 6 (6000.0.49f1) | Spēles izstrādes dzinējs |
+| C# | Programmēšanas valoda |
+| Rigidbody | Objektu fizika |
+| BoxCollider | Sadursmju noteikšana |
+| Physics Material | Berzes īpašības |
+| Mesh | 3D modeļu ģenerēšana |
+| PlayerPrefs | Lokālā datu saglabāšana |
+| JSON | Spēļu rezultātu strukturēšana |
+| AudioSource | Skaņas efektu atskaņošana |
+| GitHub | Pirmkoda versiju kontrole |
+
+## Projekta struktūra
+
+    Assets/
+    ├── Jenga/
+    │   └── Scripts/
+    │       ├── BoardGamesSession.cs
+    │       ├── JengaBlock.cs
+    │       ├── JengaGame.cs
+    │       ├── JengaResultsView.cs
+    │       └── TimberMesh.cs
+    └── Scenes/
+        └── Jenga.unity
+
+## Projekta palaišana
+
+1. Lejupielādēt repozitorija `jenga` zaru no GitHub.
+2. Instalēt Unity Hub.
+3. Instalēt Unity versiju 6000.0.49f1.
+4. Atvērt projektu Unity vidē.
+5. Atvērt `MainMenu` ainu.
+6. Nospiest Play pogu un izvēlēties Jenga spēli.
+
+## Projekta statistika
+
+| Parametrs | Skaits |
+|---|---:|
+| Galvenie Jenga skripti | 5 |
+| Pirmkoda rindiņas Jenga skriptos | 1091 |
+| Koka klucīši | 54 |
+| Sākotnējais torņa stāvu skaits | 18 |
+| Pieejamie tēli | 7 |
+| Maksimālais spēlētāju skaits | 6 |
+| Punkti par veiksmīgu gājienu | 10 |
+| Saglabājamo spēļu skaits | 200 |
+
+## Projekta mērķis
+
+Izstrādāt funkcionālu, vizuāli pievilcīgu un interaktīvu klasiskās Jenga spēles digitālo versiju, izmantojot objektorientēto programmēšanu, trīsdimensiju modelēšanu, fizikas simulāciju un lokālo datu saglabāšanu.
+
